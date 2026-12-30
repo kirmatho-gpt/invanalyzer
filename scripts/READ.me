@@ -45,3 +45,13 @@ python -m scripts.report_tax --transactions ~/Dev/src/data/invanalyzer/normalize
 # This creates:
 #   tax_report_kirill.csv
 #   tax_report_thiago.csv
+#   capital_gains_kirill.pdf
+#   capital_gains_thiago.pdf
+# The PDFs follow the eight-section capital gains computation template.
+# Sales in the CSV and PDF share the same matching and inclusive acquisition costs.
+# Optional flags (also supported by scripts.process_all):
+#   --tax-year 2025-2026
+#   --taxpayers-config /path/to/taxpayers.json
+#   --capital-losses-config /path/to/capital_gains_losses.json
+#   --annual-exempt-amount 3000
+# Install PDF/ingestion dependencies with: python -m pip install -r requirements.txt

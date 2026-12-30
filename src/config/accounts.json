@@ -6,5 +6,11 @@
     "isa_kirill": "ii",
     "trading_thiago": "ii",
     "trading_kirill": "ii"
+  },
+  "account_numbers": {
+    "trading_thiago": "3733388",
+    "isa2_thiago": "3733553",
+    "trading_kirill": "3733843",
+    "isa_kirill": "3733842"
   }
 }

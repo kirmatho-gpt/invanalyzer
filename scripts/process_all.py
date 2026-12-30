@@ -5,6 +5,7 @@ import argparse
 import sys
 from collections import defaultdict
 from datetime import date, timedelta
+from decimal import Decimal
 from pathlib import Path
 from typing import Dict, Iterable, Sequence
 
@@ -18,7 +19,10 @@ from src.reporting.historical_performance_report import (
     write_historical_performance_reports,
 )
 from src.reporting.income_report import summarize_income, write_income_report
-from src.reporting.tax_report import summarize_tax_reports, write_tax_reports
+from src.config.capital_gains import DEFAULT_CAPITAL_GAINS_LOSSES_PATH, DEFAULT_TAXPAYERS_PATH, parse_tax_year
+from src.reporting.tax_report import TaxYearWindow
+from src.reporting.tax_reporting import generate_tax_reports
+from scripts.report_tax import parse_allowance
 from src.reporting.unrealized_gain_report import (
     collect_holdings_snapshot_dates,
     summarize_unrealized_gains,
@@ -346,6 +350,10 @@ def run_full_pipeline(
     config_path: Path,
     accounts: Sequence[str] | None = None,
     tax_report_owners: Sequence[str] | None = None,
+    tax_year: TaxYearWindow | None = None,
+    taxpayers_path: Path = DEFAULT_TAXPAYERS_PATH,
+    losses_path: Path = DEFAULT_CAPITAL_GAINS_LOSSES_PATH,
+    annual_exempt_amount: Decimal | None = None,
 ) -> None:
     account_filter = {name.strip() for name in (accounts or []) if name.strip()}
     account_brokers = load_account_brokers(config_path)
@@ -357,13 +365,13 @@ def run_full_pipeline(
     ]
     expected_accounts = sorted(account_filter) if account_filter else filtered_accounts
 
-    print("Step 1/6: Normalize transactions")
+    print("Step 1/7: Normalize transactions")
     normalize_transactions(transactions_input_root, normalized_root, config_path)
 
-    print("Step 2/6: Normalize holdings")
+    print("Step 2/7: Normalize holdings")
     normalize_holdings(holdings_input_root, normalized_root, config_path)
 
-    print("Step 3/6: Validate snapshot coverage and log gaps")
+    print("Step 3/7: Validate snapshot coverage and log gaps")
     raw_transaction_dates_by_account = _collect_raw_transaction_dates_by_account(
         transactions_input_root,
         accounts=account_filter or None,
@@ -421,7 +429,7 @@ def run_full_pipeline(
         ),
     )
 
-    print("Step 4/6: Reconcile holdings positions against transactions")
+    print("Step 4/7: Reconcile holdings positions against transactions")
     reconcile_roots = [normalized_root]
     if account_filter:
         reconcile_roots = [normalized_root / account_name for account_name in sorted(account_filter)]
@@ -481,12 +489,17 @@ def run_full_pipeline(
         reports_root / "historical_performance_report.csv",
     )
 
-    print("Step 7/7: Generate tax reports")
-    tax_summaries = summarize_tax_reports(
+    print("Step 7/7: Generate tax CSVs and capital gains PDFs")
+    generate_tax_reports(
         transactions_root=normalized_root,
+        output_root=reports_root,
         owners=tax_report_owners or ["kirill", "thiago"],
+        tax_year=tax_year,
+        taxpayers_path=taxpayers_path,
+        losses_path=losses_path,
+        annual_exempt_amount=annual_exempt_amount,
+        accounts_path=config_path,
     )
-    write_tax_reports(tax_summaries, reports_root)
 
     print("Full processing pipeline completed.")
     print(f"Normalized data root: {normalized_root}")
@@ -553,6 +566,12 @@ def main() -> None:
             "Writes one file per owner: tax_report_<owner>.csv."
         ),
     )
+    parser.add_argument("--tax-year", type=parse_tax_year, default=None,
+                        help="Tax year for CSV/PDF tax reports, e.g. 2025-2026.")
+    parser.add_argument("--taxpayers-config", type=Path, default=DEFAULT_TAXPAYERS_PATH)
+    parser.add_argument("--capital-losses-config", type=Path, default=DEFAULT_CAPITAL_GAINS_LOSSES_PATH)
+    parser.add_argument("--annual-exempt-amount", type=parse_allowance, default=None,
+                        help="Override the standard individual annual exempt amount in GBP.")
     args = parser.parse_args()
 
     run_full_pipeline(
@@ -563,6 +582,10 @@ def main() -> None:
         config_path=args.config_path,
         accounts=args.accounts,
         tax_report_owners=args.tax_report_owners,
+        tax_year=args.tax_year,
+        taxpayers_path=args.taxpayers_config,
+        losses_path=args.capital_losses_config,
+        annual_exempt_amount=args.annual_exempt_amount,
     )
 
 

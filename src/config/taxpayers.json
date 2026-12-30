@@ -1,0 +1,12 @@
+{
+  "taxpayers": {
+    "kirill": {
+      "full_name": "Kirill Evlampiev",
+      "utr": "3937192876"
+    },
+    "thiago": {
+      "full_name": "Thiago Carvalho Rodrigues",
+      "utr": ""
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "losses_brought_forward": {
+    "2025-2026": {
+      "trading_kirill": {},
+      "trading_thiago": {}
+    },
+    "2026-2027": {
+      "trading_kirill": {
+        "B2PLJM6": {
+          "amount": "1345.13",
+          "comment": "Brought forward from 2025-2026 because there were no capital gains in that tax year. Loss arose on the disposal of B2PLJM6 on 2026-03-23."
+        }
+      }
+    }
+  }
+}

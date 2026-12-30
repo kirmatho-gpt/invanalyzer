@@ -146,9 +146,10 @@ def summarize_tax_reports(
     *,
     owners: Optional[Sequence[str]] = None,
     today: Optional[date] = None,
+    tax_year: Optional[TaxYearWindow] = None,
 ) -> Dict[str, TaxOwnerSummary]:
     owners_normalized = [owner.strip().casefold() for owner in (owners or ["kirill", "thiago"]) if owner.strip()]
-    tax_year = previous_uk_tax_year(today=today)
+    tax_year = tax_year or previous_uk_tax_year(today=today)
 
     events_by_owner: Dict[str, list[TaxEvent]] = {owner: [] for owner in owners_normalized}
     realized_totals: Dict[str, Decimal] = {owner: Decimal("0") for owner in owners_normalized}
